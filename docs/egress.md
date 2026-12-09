@@ -30,7 +30,7 @@ remains unchanged.
 
 The media worker invokes FFmpeg after capture stops. It resolves the executable
 from `MEDIACORE_FFMPEG`, or from `PATH` when that variable is unset. It checks
-that the executable runs and has the required `libx264`/AAC encoders, VP8/Opus
+that the executable runs correctly and has the required `libx264`/AAC encoders, VP8/Opus
 decoders, MP4 muxer, IVF/Ogg demuxers, and audio/video filters before marking a
 job active. If FFmpeg is unavailable or missing a capability, the job is
 reported as failed with the reason; MediaCore does not silently report a
