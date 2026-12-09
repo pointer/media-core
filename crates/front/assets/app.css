@@ -1,0 +1,2394 @@
+:root {
+  color-scheme: dark;
+  --ink: #0a0c0f;
+  --surface: #12161b;
+  --raised: #1a2027;
+  --sunken: #0d1116;
+  --line: #262e37;
+  --line-soft: #1c232b;
+  --text: #e6ecf2;
+  --muted: #94a1ae;
+  --faint: #66727f;
+  --accent: #4fd1c5;
+  --accent-ink: #04211f;
+  --accent-soft: rgb(79 209 197 / 0.13);
+  --accent-line: rgb(79 209 197 / 0.45);
+  --warn: #efb45f;
+  --danger: #ff7d6e;
+  --danger-soft: rgb(255 125 110 / 0.1);
+  --danger-line: rgb(255 125 110 / 0.4);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--ink);
+  color: var(--text);
+  font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.page {
+  display: flex;
+  min-height: 100dvh;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 1.15rem;
+}
+
+.lede {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.05rem 0.35rem;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: inherit;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------------ lobby */
+
+.lobby {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  /* `dvh` for the same reason the room uses it, and the insets because the page
+     asks for the whole display: sideways the notch is over one end of this card,
+     and upright the home indicator is over the bottom of it. */
+  padding: 6dvh max(1.2rem, env(safe-area-inset-right))
+    calc(3rem + env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left));
+  background:
+    radial-gradient(70rem 34rem at 50% -18rem, #16202a 0%, transparent 62%),
+    var(--ink);
+}
+
+.lobby .card {
+  width: 100%;
+  max-width: 26rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.6rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.4rem;
+}
+
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.brand-mark {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* Our dot is our decoration, and it has no business sitting next to somebody
+   else's logo. It stays where the brand is words. */
+.brand:has(.brand-logo) .brand-dot {
+  display: none;
+}
+
+/* A logo stands in for the words, so it is bounded by the line it replaces
+   rather than by its own pixels: a customer who uploads a 900px banner gets a
+   header, not a broken page. */
+.brand-logo {
+  display: block;
+  height: 1.15rem;
+  width: auto;
+  max-width: 12rem;
+  object-fit: contain;
+}
+
+.lobby .lede {
+  margin: 0.35rem 0 1.3rem;
+}
+
+label {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+
+input[type="text"],
+select {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  color: var(--text);
+  font: inherit;
+}
+
+/* The lobby asks two questions now -- which room, and who you are -- and two
+   boxes with no air between them read as one field split in half. The air is on
+   the field rather than between an input and the next label because with
+   signing in switched on the name field is not there at all, and a rule that
+   measured from the input above would then be measuring from nothing. */
+.lobby .field + .field {
+  margin-top: 1rem;
+}
+
+/* Signing in replaces the name field with a sentence, so it sits where the
+   field would have been and reads as part of the same question. */
+.signed-in {
+  margin: 0 0 1.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.signed-in strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* `hidden` is an attribute the browser honours with a user-agent rule, and
+   every `display` in this file outranks a user-agent rule. Without this,
+   hiding a `label` or a `.status` here does nothing at all -- which is a
+   whole class of bug that only shows up as an element that will not go away. */
+[hidden] {
+  display: none !important;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.9rem 0 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.toggle input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+#join {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  font-weight: 620;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.status {
+  margin: 0.9rem 0 0;
+  min-height: 1.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.status:empty {
+  margin: 0;
+  min-height: 0;
+}
+
+.alert {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.87rem;
+}
+
+/* ------------------------------------------------------------------- room */
+
+.shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.roster {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.roster-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 1rem 1rem 0.85rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.roster-title {
+  min-width: 0;
+}
+
+.roster-title h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-brand {
+  letter-spacing: normal;
+  color: var(--text);
+}
+
+.room-brand .brand-logo {
+  height: 1.4rem;
+  max-width: 14rem;
+}
+
+.room-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The separator belongs to the count, so it leaves with it on a narrow screen
+   and the address is not left trailing a stray middle dot. */
+#room-count::before {
+  content: " \00b7 ";
+}
+
+#room-address:empty::after {
+  content: "\2026";
+}
+
+.pill {
+  flex: none;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.pill[data-state="connected"] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.pill[data-state="lost"] {
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+
+/*
+ * Two controls a wide window has no use for: the button that opens the list of
+ * people, and the one that holds the controls a phone's bar cannot fit. They
+ * are laid out away rather than marked `hidden`, because `hidden` is an
+ * attribute somebody would then have to write and unwrite on a resize -- a
+ * handler for a question the stylesheet is already answering -- and because
+ * `display: none` is also what takes a control nobody can see out of the tab
+ * order.
+ */
+.people-toggle,
+#bar-more {
+  display: none;
+}
+
+.people-toggle {
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.roster[data-people="open"] .people-toggle {
+  color: var(--text);
+  border-color: #38424e;
+}
+
+.people-toggle .icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(180deg);
+  transition: transform 0.15s ease;
+}
+
+.roster[data-people="open"] .people-toggle .icon {
+  transform: rotate(0deg);
+}
+
+/*
+ * The list and the footer under it are one thing to move, because on a phone
+ * they travel together into a sheet over the stage. `display: contents` on
+ * every other window means the wrapper is not a box at all and the column is
+ * laid out by exactly the rules it always was -- the same trick, and for the
+ * same reason, as `.reel` further down.
+ */
+.roster-sheet {
+  display: contents;
+}
+
+.participants {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+}
+
+.participants li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.15rem 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.participants li[data-speaking="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.participants li[data-state="unknown"] .state,
+.participants li[data-state="unknown"] .who {
+  color: var(--muted);
+}
+
+.level {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2f3841;
+}
+
+li[data-speaking="true"] .level {
+  background: var(--accent);
+  animation: pulse 1.1s ease-out infinite;
+}
+
+li[data-muted="true"] .level {
+  background: var(--danger);
+}
+
+li[data-state="unknown"] .level {
+  background: transparent;
+  border: 1px dashed #4a5560;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(79 209 197 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(79 209 197 / 0);
+  }
+}
+
+.who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+
+.you {
+  color: var(--faint);
+  font-size: 0.75rem;
+  margin-left: 0.35rem;
+}
+
+.state {
+  flex: none;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+li[data-muted="true"] .state {
+  color: var(--danger);
+}
+
+li[data-speaking="true"] .state {
+  color: var(--accent);
+}
+
+.heard {
+  grid-column: 2 / -1;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--faint);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--faint);
+  word-break: break-all;
+}
+
+.foot-notice {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.foot-notice:focus-visible {
+  color: var(--text);
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.5rem 0.5rem 0;
+}
+
+.panel-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.panel-tab[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--raised);
+  border-color: #38424e;
+}
+
+.tail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mark {
+  display: inline-flex;
+  color: var(--danger);
+}
+
+/* The sprite draws in strokes, and the fill has to be turned off for each
+   place one is used: without this the symbols come out as dark blobs, which is
+   what a badge nobody can read looks like. */
+.mark .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.unread {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+}
+
+.chat-log li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.5rem;
+}
+
+.chat-log .who {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chat-log li[data-mine="true"] .who {
+  color: var(--accent);
+}
+
+.when {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--faint);
+}
+
+.said {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-empty {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  color: var(--faint);
+  font-size: 0.8rem;
+}
+
+.chat-form {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.chat-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-send {
+  flex: none;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.chat-note {
+  margin: 0;
+  padding: 0 0.7rem 0.5rem;
+  color: var(--warn);
+  font-size: 0.76rem;
+}
+
+
+/* ------------------------------------------------------------------ stage */
+
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.1rem max(1.2rem, env(safe-area-inset-right)) 1.1rem
+    max(1.2rem, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.share-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.share-stats {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  margin: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(4 7 10 / 0.74);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.share-acts {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.share-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(4 7 10 / 0.74);
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.share-act[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.share-act .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.share-frame {
+  aspect-ratio: 16 / 9;
+  max-height: 58dvh;
+  background: #04070a;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+}
+
+.share-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.share-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.share-who {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/*
+ * Fullscreen takes the roster and the tiles away, and with them the only two
+ * places the page showed who was talking and whether the link was up. This line
+ * is inside the stage, which fullscreen keeps.
+ */
+.share-live {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  order: 1;
+  flex-basis: 100%;
+}
+
+.share-speaking {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.share-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.share-tab {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--muted);
+  font-size: 0.76rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+}
+
+.share-tab[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.cards {
+  list-style: none;
+  margin: auto;
+  padding: 0;
+  width: 100%;
+  max-width: 68rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.8rem;
+}
+
+.cards[data-compact="true"] {
+  margin: 0;
+  max-width: none;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}
+
+.card-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-tile[data-speaking="true"] {
+  outline-color: var(--accent);
+  box-shadow: 0 0 0 5px var(--accent-soft);
+}
+
+.card-tile[data-state="unknown"] {
+  border-style: dashed;
+  border-color: #3a444f;
+}
+
+/*
+ * The picture is the button and the caption underneath is not, so the ring a
+ * keyboard user sees is drawn around the picture rather than around the tile.
+ */
+.card-press {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-sm);
+}
+
+.card-frame {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.card-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-tile[data-video="true"] .avatar {
+  display: none;
+}
+
+.card-tile[data-middle="true"] {
+  border-color: var(--accent-line);
+}
+
+.avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #232c35;
+  color: var(--muted);
+  font-weight: 620;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+}
+
+.card-tile[data-speaking="true"] .avatar {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.card-tile[data-muted="true"] .avatar {
+  color: var(--danger);
+}
+
+.card-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.card-foot .who {
+  font-size: 0.85rem;
+}
+
+/* ------------------------------------------------------------ the middle */
+
+/*
+ * One tile fills the stage and everything else goes to a strip that scrolls.
+ * Only the tile in the middle ever moves in the DOM; `#share` and `#cards` stay
+ * where they were written and the grid places them, which is why a shared
+ * screen dropping to the strip does not take its video out of the document.
+ *
+ * `.reel` exists for the one layout that needs the shared screen and the tiles
+ * to scroll together, and is `display: contents` in every other, so the three
+ * layouts that were here before focus was are laid out by exactly the rules
+ * they always were.
+ */
+.reel {
+  display: contents;
+}
+
+.spotlight {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage[data-layout="focus"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.9rem;
+  overflow: hidden;
+}
+
+.stage[data-layout="focus"] .spotlight {
+  grid-area: 1 / 1;
+}
+
+.stage[data-layout="focus"] .cards {
+  margin: 0;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.spotlight .card-tile {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.spotlight .card-press {
+  flex: 1;
+  min-height: 0;
+}
+
+.spotlight .card-frame {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+/* A face is not a screen: filling the frame with it would cut the top of the
+   head off, which is exactly what somebody asking to look at one person does
+   not want. */
+.spotlight .card-frame video {
+  object-fit: contain;
+}
+
+/* Somebody with no camera is a name, and the point of asking to look at one
+   person is as true of a name as of a picture -- so it is drawn at the size of
+   the space it was given rather than at the size it had in the grid. */
+.spotlight .avatar {
+  width: min(9rem, 26%);
+  height: auto;
+  aspect-ratio: 1;
+  font-size: clamp(1.4rem, 3vw, 2.6rem);
+}
+
+.spotlight .card-foot .who {
+  font-size: 0.95rem;
+}
+
+/* A person in the middle: the shared screen and the tiles scroll together on
+   the right, so one press on the small picture brings the screen back. */
+.stage[data-layout="focus"][data-main="person"] .reel {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.stage[data-layout="focus"][data-main="person"] .share {
+  flex: none;
+}
+
+.stage[data-layout="focus"][data-main="person"] .share-stats {
+  display: none;
+}
+
+.stage[data-layout="focus"][data-main="person"] .act-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The shared screen in the middle: it is a child of the stage in its own
+   right, so the grid puts it in the first column without anything moving. */
+.stage[data-layout="focus"][data-main="share"] .share {
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+
+.stage[data-layout="focus"][data-main="share"] .share-view {
+  flex: 1;
+  min-height: 0;
+}
+
+.stage[data-layout="focus"][data-main="share"] .share-frame {
+  aspect-ratio: auto;
+  max-height: none;
+  height: 100%;
+}
+
+.stage[data-layout="focus"][data-main="share"] .cards {
+  grid-area: 1 / 2;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ------------------------------------------------------------ bench view */
+
+.bench {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-top: 0.2rem;
+}
+
+.bench-head {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bench-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--faint);
+  max-width: 46rem;
+}
+
+.link {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+}
+
+.link div {
+  min-width: 0;
+}
+
+.link dt {
+  font-size: 0.66rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.link dd {
+  margin: 0.2rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+
+[data-missing="true"] {
+  color: var(--faint);
+  cursor: help;
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.8rem;
+}
+
+.tile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem;
+  background: var(--sunken);
+  transition: border-color 0.25s ease;
+}
+
+.tile[data-changed="true"] {
+  border-color: var(--accent);
+}
+
+.tile[data-paused="true"] {
+  border-color: var(--danger-line);
+}
+
+.frame {
+  aspect-ratio: 16 / 9;
+  background: #04070a;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+}
+
+.frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tile-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.tile-head .who {
+  font-size: 0.88rem;
+}
+
+.badge {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+}
+
+.badge[data-missing="true"] {
+  color: var(--faint);
+  border-color: var(--line);
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem 0.5rem;
+  margin: 0.55rem 0 0;
+}
+
+.readout dt {
+  font-size: 0.63rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.readout dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.trail {
+  margin: 0.55rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.rungs {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.rungs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+}
+
+.rungs li[data-idle="true"] {
+  opacity: 0.55;
+}
+
+.rung-name {
+  flex: none;
+  width: 3rem;
+  color: var(--accent);
+}
+
+.rung-size {
+  flex: none;
+  width: 5.5rem;
+  color: var(--muted);
+}
+
+.rung-rate {
+  flex: none;
+  width: 5rem;
+  text-align: right;
+}
+
+.rung-limit {
+  flex-basis: 100%;
+  font-size: 0.7rem;
+  color: var(--danger);
+}
+
+.rung-note {
+  color: var(--muted);
+  font-family: inherit;
+}
+
+/* --------------------------------------------------------- notices, bar */
+
+.notice {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0 max(1.2rem, env(safe-area-inset-right)) 0 max(1.2rem, env(safe-area-inset-left));
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.link-button {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 0.1rem 0.2rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-decoration: underline;
+}
+
+.main .alert {
+  margin: 0.6rem max(1.2rem, env(safe-area-inset-right)) 0
+    max(1.2rem, env(safe-area-inset-left));
+}
+
+.banner {
+  margin: 0.6rem max(1.2rem, env(safe-area-inset-right)) 0
+    max(1.2rem, env(safe-area-inset-left));
+  padding: 0.65rem 0.9rem;
+  background: var(--raised);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  /*
+   * The insets are on the base rule and not only in the phone's own block,
+   * because a tablet held sideways is 1024 pixels across -- too wide for any
+   * question this file asks about phones -- with the home indicator along the
+   * bottom of it just the same, and Leave drawn under that strip is a call
+   * ended by the swipe that leaves the browser. `env()` is zero on a screen
+   * that has no such strip, so this costs a desktop nothing at all.
+   */
+  padding: 0.75rem max(1.2rem, env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left));
+  margin-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 0.85rem;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.control .icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.control[data-on="true"] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.control[data-alert="true"] {
+  color: var(--danger);
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+
+.control-sub {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+  padding-left: 0.35rem;
+  border-left: 1px solid var(--line);
+}
+
+.control.chevron {
+  padding-left: 0.6rem;
+}
+
+.control.chevron .icon {
+  transition: transform 0.15s ease;
+}
+
+.control.chevron[data-on="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.control.danger {
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+
+#leave {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------- fullscreen */
+
+/*
+ * Two ways in, one layout. `native` is the browser's fullscreen on the room
+ * element; `fallback` is the same room pinned over the window for the browsers
+ * -- iOS Safari among them -- that will not hand fullscreen to anything but a
+ * video. The control bar is inside the room either way, so muting and leaving
+ * are where they were.
+ */
+#room[data-fullscreen]:not([data-fullscreen="off"]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+#room[data-fullscreen="fallback"] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  height: 100dvh;
+  background: var(--ink);
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .roster,
+#room[data-fullscreen]:not([data-fullscreen="off"]) .cards,
+#room[data-fullscreen]:not([data-fullscreen="off"]) .bench {
+  display: none;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .stage {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share {
+  flex: 1;
+  min-height: 0;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share-view {
+  flex: 1;
+  min-height: 0;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share-frame {
+  aspect-ratio: auto;
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share-foot {
+  padding: 0.5rem 1.2rem 0;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share-live {
+  order: 0;
+  flex-basis: auto;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share-stats {
+  top: 0.9rem;
+  left: 0.9rem;
+}
+
+#room[data-fullscreen]:not([data-fullscreen="off"]) .share-acts {
+  top: 0.9rem;
+  right: 0.9rem;
+}
+
+/* ------------------------------------------------------------ audio menu */
+
+.dock {
+  position: relative;
+}
+
+.menu-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.2rem;
+}
+
+.menu {
+  position: absolute;
+  left: 1.2rem;
+  bottom: calc(100% + 0.5rem);
+  z-index: 5;
+  width: min(28rem, calc(100% - 2.4rem));
+  max-height: min(60dvh, 34rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 20px 44px rgb(0 0 0 / 0.5);
+}
+
+.menu-block + .menu-block {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.menu-head {
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.menu-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.76rem;
+  color: var(--faint);
+}
+
+.switches {
+  list-style: none;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.1rem 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 2.2rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: #2b333c;
+  border: 1px solid var(--line);
+  transition: background 0.15s ease;
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.switch[aria-checked="true"] .switch-track::after {
+  transform: translateX(0.92rem);
+  background: var(--accent);
+}
+
+.choices {
+  list-style: none;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.choice {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.choice[aria-checked="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.choice:disabled {
+  opacity: 0.5;
+}
+
+.choice[data-blocked="true"] {
+  cursor: help;
+}
+
+.choices .switch-note,
+#noise-effective {
+  margin-left: 0;
+}
+
+.switch-effective,
+.switch-note {
+  margin: 0.2rem 0 0 2.85rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.switch-note {
+  color: var(--faint);
+}
+
+.switch-effective[data-missing="true"] {
+  color: var(--muted);
+  font-style: italic;
+  cursor: default;
+}
+
+.sink {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ----------------------------------------------------------- adaptations */
+
+@media (max-width: 64rem) {
+  /*
+   * Narrower than this, a column beside the picture leaves neither of them
+   * worth looking at: take the roster and the strip off a 1024px window and
+   * about 300px are left for the thing somebody asked to look at. So the strip
+   * goes along the bottom instead and scrolls sideways -- inside itself, which
+   * is the whole point, because nothing here may put a sideways scrollbar on
+   * the page. The bottom rather than the top: it is beside the control bar, and
+   * so under the thumb that is already there.
+   *
+   * This is its own breakpoint and not the one below, which is where the roster
+   * stops being a column. A window can be too narrow for two columns on the
+   * stage while it is still wide enough for the roster beside them.
+   */
+  .stage[data-layout="focus"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.7rem;
+  }
+
+  .stage[data-layout="focus"] .spotlight,
+  .stage[data-layout="focus"][data-main="share"] .share {
+    grid-area: 1 / 1;
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel,
+  .stage[data-layout="focus"][data-main="share"] .cards {
+    grid-area: 2 / 1;
+  }
+
+  .stage[data-layout="focus"] .cards {
+    grid-auto-flow: column;
+    grid-auto-columns: 9.5rem;
+    grid-template-columns: none;
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel {
+    flex-direction: row;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel .share {
+    width: 12rem;
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel .cards {
+    overflow: visible;
+  }
+
+  .stage[data-layout="focus"][data-main="share"] .cards {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+
+/*
+ * Every hover this page has, gathered here because they are all one question --
+ * is there a pointer that can take a hover back? A finger cannot, and mobile
+ * Safari answers `:hover` on a tap anyway and leaves it answered until
+ * something else is tapped, so without this the last control pressed keeps a
+ * lit border for the rest of the call and reads as a control that is on. What a
+ * press looks like to a finger is in the block below, where it belongs.
+ */
+@media (hover: hover) {
+  .control:not(:disabled):hover,
+  .share-act:hover {
+    border-color: #38424e;
+  }
+
+  #join:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+
+  .foot-notice:hover {
+    color: var(--text);
+  }
+}
+
+/*
+ * A finger is not a cursor. 44 CSS pixels each way is the smallest target that
+ * can be hit without aiming, and every pill on this page was drawn to sit
+ * beside a mouse pointer that could hit four.
+ *
+ * The question is about the pointer and not the width, because a tablet held in
+ * two hands is a coarse pointer at 1024 pixels exactly as a phone is at 375.
+ * The width is there for the other half of it: a window dragged narrow on a
+ * machine that has a mouse gets the layout a phone gets, and a layout laid out
+ * for thumbs with targets drawn for a cursor is the worst of both.
+ */
+@media (pointer: coarse), (max-width: 52rem) {
+  /*
+   * iOS Safari zooms the whole page in when a field it is focusing has a font
+   * smaller than 16px, and it does not zoom back out when the field is left.
+   * One tap on the room name and the rest of the visit is spent on a page twice
+   * the width of the screen, scrolling sideways to find the Join button.
+   */
+  input[type="text"],
+  select {
+    font-size: 16px;
+  }
+
+  /*
+   * A pull-to-refresh in the middle of a call reloads the page, and a reloaded
+   * page has left the room. Nothing here scrolls the window itself, so there is
+   * nothing this takes away.
+   */
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  .control,
+  .share-act,
+  .share-tab,
+  .choice,
+  .switch,
+  .link-button,
+  .people-toggle,
+  .panel-tab,
+  .chat-send,
+  .foot-notice,
+  .toggle,
+  #join {
+    min-height: 44px;
+  }
+
+  .control,
+  .share-act,
+  .people-toggle {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .choice {
+    display: flex;
+    align-items: center;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .share-tab {
+    padding: 0.5rem 0.9rem;
+  }
+
+  .link-button {
+    padding: 0.4rem 0.6rem;
+  }
+
+  .foot-notice {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* The rows are their own air now, and the gap that used to be it would put
+     the last switch below the bottom of a phone. */
+  .switches {
+    gap: 0.3rem;
+  }
+
+  .switch {
+    padding: 0.35rem 0;
+  }
+
+  /* A checkbox is 13 pixels of target in the middle of the one question the
+     lobby asks that is not a field. The label around it is the target. */
+  .toggle input {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  /*
+   * What a press looks like. With hover gone -- see the block above -- a
+   * control answers a press with nothing at all until whatever it does has
+   * happened, and on a bad link that is long enough to press it again.
+   */
+  .control:not(:disabled):active,
+  .share-act:active,
+  .share-tab:active,
+  .choice:not(:disabled):active,
+  .people-toggle:active,
+  .switch:active .switch-track {
+    border-color: #4a5764;
+  }
+
+  /* The one control here with no border to answer with. */
+  .link-button:active {
+    color: var(--text);
+  }
+
+  /*
+   * Two gestures a call does not want. A second press inside a third of a
+   * second is a double-tap, and a double-tap is a zoom -- and muting twice
+   * quickly is an ordinary thing to do, not a request to magnify the bar. A
+   * long press is a text selection, and a magnifying glass over the word
+   * "Leave" is not what the press was for. Pinch is untouched; only these
+   * controls are, and only these two gestures on them.
+   */
+  .control,
+  .share-act,
+  .share-tab,
+  .choice,
+  .switch,
+  .people-toggle,
+  .link-button,
+  #join {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/*
+ * The phone, and the two windows that are one window. Narrower than 52rem is a
+ * phone held upright -- and a desktop window dragged that narrow, which gets
+ * the same answers on purpose. Shorter than 30rem while still narrower than
+ * 60rem is the same phone held sideways.
+ *
+ * That second half is not a nicety. A current phone in landscape is 844 pixels
+ * across, or 932, or 956: all of them comfortably wider than 52rem, so on the
+ * width alone a phone turned sideways would go back to a 17.5rem roster column
+ * and a control bar whose eight full-width labels wrap onto two rows -- two
+ * rows of chrome in a window 390 pixels tall, which is the orientation a shared
+ * screen is actually watched in. The 60rem bound is what keeps a short, wide
+ * desktop window out of a layout drawn for a thumb.
+ */
+@media (max-width: 52rem), (max-width: 60rem) and (max-height: 30rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  /*
+   * The roster stops being a column and becomes one line: which room this is,
+   * whether the link is up, and how many people are here. A 17.5rem column is
+   * half a phone screen, and the 40dvh strip it used to become across the top
+   * was a third of one -- spent on a list the tiles underneath are already
+   * showing, with who is speaking marked on both.
+   *
+   * What only the roster says is in the line that stays. The list itself is one
+   * press away and comes over the stage rather than pushing it down: a picture
+   * that jumps when somebody counts heads is a picture whose Leave button has
+   * moved by the time they reach for it.
+   */
+  .roster {
+    position: relative;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .roster-head {
+    align-items: center;
+    padding: 0.5rem max(0.8rem, env(safe-area-inset-right)) 0.5rem
+      max(0.8rem, env(safe-area-inset-left));
+    border-bottom: 0;
+  }
+
+  .roster-title h1 {
+    font-size: 1rem;
+  }
+
+  /* The count is the button that opens the list now, and the same number twice
+     across one line is one of them too many. */
+  #room-count {
+    display: none;
+  }
+
+  .people-toggle {
+    display: inline-flex;
+  }
+
+  .roster:not([data-people="open"]) .roster-sheet {
+    display: none;
+  }
+
+  .roster[data-people="open"] .roster-sheet {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    /* The sheet spans the window, and sideways one end of the window is under
+       the notch. Its children keep their own padding on top of this. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: min(60dvh, 26rem);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  }
+
+  /* The room's address and the licence notice were simply unreachable on a
+     phone, because the footer holding them was the first thing a narrow window
+     turned off. Inside the sheet there is room for both. */
+  .foot {
+    display: none;
+  }
+
+  .roster[data-people="open"] .foot {
+    display: flex;
+  }
+
+  .roster[data-panel="chat"] .foot {
+    display: none;
+  }
+
+  .stage {
+    padding: 0.8rem max(0.8rem, env(safe-area-inset-right)) 0.8rem
+      max(0.8rem, env(safe-area-inset-left));
+  }
+
+  /*
+   * Two things about the bottom of a phone's window in one rule, and both of
+   * them are the same lesson.
+   *
+   * The height this bar is measured against is `dvh` and never `vh`: `vh` is
+   * the height the window has once the address bar has scrolled away, so a room
+   * sized in it is taller than the screen for as long as the address bar is
+   * showing -- and this page does not scroll, so the bar never goes, and mute
+   * and leave sit behind it for the whole call.
+   *
+   * `env(safe-area-inset-bottom)` is the home indicator. Without it Leave is
+   * drawn under the strip a phone reserves for the swipe that leaves the
+   * browser, so the press that ends the call is the press that hides it.
+   */
+  .bar {
+    margin-top: 0.5rem;
+    padding: 0.55rem max(0.8rem, env(safe-area-inset-right))
+      calc(0.55rem + env(safe-area-inset-bottom)) max(0.8rem, env(safe-area-inset-left));
+  }
+
+  .notice {
+    margin: 0 max(0.8rem, env(safe-area-inset-right)) 0 max(0.8rem, env(safe-area-inset-left));
+  }
+
+  .main .alert,
+  .banner {
+    margin: 0.5rem max(0.8rem, env(safe-area-inset-right)) 0
+      max(0.8rem, env(safe-area-inset-left));
+  }
+
+  /*
+   * The audio menu becomes a sheet along the bottom, where the thumb already
+   * is. It is fixed to the window rather than hung off the bar because it is
+   * taller than the bar has above it, and because a panel anchored to something
+   * that moves with the address bar arrives with its head off the top of the
+   * screen.
+   */
+  .menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: auto;
+    max-height: min(80dvh, 32rem);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 1rem max(1rem, env(safe-area-inset-right))
+      calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+
+  /*
+   * The sheet's backdrop, drawn off the bar because it has to cover the bar as
+   * well: a sheet somebody can reach past to press Leave is a sheet somebody
+   * will reach past to press Leave. A press lands on this element, which is
+   * outside the menu, so the page closes the sheet and nothing underneath it
+   * ever hears the press -- which is the whole point, because underneath it is
+   * a grid of tiles that all answer one.
+   */
+  .bar[data-menu="open"]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(4 7 10 / 0.6);
+  }
+
+  /* The way out of a sheet has to be on the screen the whole time it is open:
+     this one is a long way down a scrolling panel, and a reader who has scrolled
+     to the noise notes should not have to scroll back to leave. */
+  .menu-foot {
+    position: sticky;
+    bottom: calc(-1rem - env(safe-area-inset-bottom));
+    margin-top: 0.3rem;
+    padding: 0.7rem 0 calc(1rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+
+  #audio-close {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  /*
+   * Two people are two big tiles down the screen; four are a grid. Which it is
+   * has to be counted rather than measured, because both answers fit: at 375
+   * pixels a two-column grid of a two-person call is two thumbnails adrift in a
+   * black stage, and a column of a six-person call is four people below the
+   * fold. A browser too old for `:has` gets the column, which is the one that
+   * is merely inconvenient.
+   *
+   * Not while a screen is being shared. There the tiles are not the thing being
+   * looked at, and the compact grid keeps them small. It is excluded here by
+   * name rather than left to outrank this, because it does not: `:has()` counts
+   * for as much as an attribute does, so the rule below would have quietly won
+   * and handed a shared screen a strip of half-width faces underneath it.
+   */
+  .cards:not([data-compact="true"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .cards:not([data-compact="true"]):has(> li:nth-child(3)) {
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  }
+
+  /* Two targets a finger can hit, over a picture drawn for a window with room
+     for a column beside it. */
+  .stage[data-layout="focus"][data-main="person"] .reel .share {
+    width: 14rem;
+  }
+
+  /*
+   * The shared screen put in the middle, in a window taller than it is wide.
+   * Focus gives the middle everything the stage has, and on a desktop what it
+   * has is close enough to 16:9 that the picture fills it. Here it is 349 by
+   * 434: the picture is 349 by 197 and the remaining 237 are a black field with
+   * the frame's border, the size badge and both corner buttons drawn around it
+   * rather than on it.
+   *
+   * So the picture keeps its shape and the view shrinks to it -- which is what
+   * puts the badge and the buttons back on the picture, because the view is the
+   * box they are positioned against -- and the pair sits in the middle of what
+   * focus gave them. Sideways this is the other way round and lives in the
+   * block below: there it is the height that runs out first.
+   */
+  .stage[data-layout="focus"][data-main="share"] .share {
+    justify-content: center;
+  }
+
+  .stage[data-layout="focus"][data-main="share"] .share-view {
+    flex: none;
+  }
+
+  .stage[data-layout="focus"][data-main="share"] .share-frame {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: 100%;
+  }
+
+  /* The pills on the picture keep their names for a screen reader and lose them
+     for the eye: two words each is a third of the width of a shared screen on a
+     phone, laid over the part of it somebody is trying to read. */
+  .share-act .act-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Sideways, the notch is at one end of the picture and everything drawn in a
+     corner of it is under the notch. */
+  #room[data-fullscreen]:not([data-fullscreen="off"]) .share-foot {
+    padding: 0.4rem max(0.8rem, env(safe-area-inset-right)) 0
+      max(0.8rem, env(safe-area-inset-left));
+  }
+
+  #room[data-fullscreen]:not([data-fullscreen="off"]) .share-stats {
+    left: max(0.9rem, env(safe-area-inset-left));
+  }
+
+  #room[data-fullscreen]:not([data-fullscreen="off"]) .share-acts {
+    right: max(0.9rem, env(safe-area-inset-right));
+  }
+
+  /* Hidden from the eye, kept for the screen reader: a control with no
+     accessible name is a control a screen reader user cannot identify. */
+  .control-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .control.chevron .control-label,
+  #noise .control-label,
+  #leave .control-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/*
+ * Eight controls do not go across 375 pixels. At the 44 apiece the smallest of
+ * them may be they come to more than the screen is wide before a single gap
+ * between them, and every way of keeping all eight in the row ends badly: drawn
+ * smaller they cannot be hit, and scrolled sideways Leave is somewhere you have
+ * to go looking for it, past the mute button, during the moment you wanted to
+ * leave.
+ *
+ * So the bar keeps the four a call is actually made of -- the microphone, the
+ * camera, this button and Leave -- and `More` holds the rest, as full-width
+ * rows carrying the names they never had room for beside a cursor. Nothing is
+ * dropped and nothing is a press further away than that.
+ *
+ * This is a width and not a phone. The same phone held sideways is 812 pixels
+ * across, which is room for all eight at once, so sideways it gets all eight.
+ */
+@media (max-width: 34rem) {
+  .bar {
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  #bar-more {
+    display: inline-flex;
+  }
+
+  /* Above the row rather than below it: a panel that opens downwards on a phone
+     opens off the bottom of the screen. */
+  #audio-settings,
+  #noise,
+  #share-screen,
+  #bench-toggle {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    border-radius: var(--radius);
+  }
+
+  .bar:not([data-more="open"]) #audio-settings,
+  .bar:not([data-more="open"]) #noise,
+  .bar:not([data-more="open"]) #share-screen,
+  .bar:not([data-more="open"]) #bench-toggle {
+    display: none;
+  }
+
+  /* A row the width of the screen has room for the word, and a row with an icon
+     and no word is a guess. */
+  #share-screen .control-label,
+  #bench-toggle .control-label,
+  #bar-more .control-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  /* Which engine is running, at the end of its own row. */
+  #noise .control-sub {
+    margin-left: auto;
+    border-left: 0;
+  }
+
+  /* Leave keeps the far end to itself. The gap either side of a control that
+     cannot be undone is the point of it. */
+  #leave {
+    margin-left: 0;
+  }
+}
+
+/*
+ * A phone held sideways: the second half of the window above, tightened. It is
+ * where a shared screen is actually watched, and it is 375 to 440 pixels tall
+ * with the browser's own bar already taking some of them. Every line of chrome
+ * here is a line off the picture, so the room's own line is as thin as it can
+ * be read at and the bar gives up the air around it.
+ *
+ * The same 60rem bound, and for the same reason: without it a desktop window
+ * that happens to be short and wide loses the picture to a cap written for a
+ * screen four times smaller.
+ */
+@media (max-width: 60rem) and (max-height: 30rem) {
+  .roster-head {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
+
+  .roster-title h1 {
+    font-size: 0.92rem;
+  }
+
+  .roster[data-people="open"] .roster-sheet {
+    max-height: 72dvh;
+  }
+
+  .stage {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    gap: 0.6rem;
+  }
+
+  /*
+   * A shared screen and the faces beside it rather than under them.
+   *
+   * Sideways there is width and there is no height. 812 by 375, with a line of
+   * roster and a control bar in it, leaves about 260 pixels for the stage --
+   * and a 16:9 picture with one row of faces underneath needs more than 370 of
+   * them. Stacked, one of the two has to give: either the picture shrinks to a
+   * postage stamp or the faces fall off the bottom edge, and the second is what
+   * was actually happening.
+   *
+   * So sideways they stand side by side, which is what the 500 spare pixels of
+   * width were for. Nothing is moved in the document to do it: `.reel` is
+   * `display: contents` here as everywhere else, so the shared screen and the
+   * tiles are the stage's own children and the grid simply places them -- which
+   * is the reason that wrapper exists at all.
+   */
+  #room[data-fullscreen="off"] .stage[data-layout="share"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  #room[data-fullscreen="off"] .stage[data-layout="share"] .share {
+    min-height: 0;
+  }
+
+  /*
+   * Here the picture is sized from its height and not from its width, because
+   * sideways the height is what runs out first. A box given a width and capped
+   * by height keeps every pixel of that width and letterboxes itself inside it,
+   * and the size badge and the two corner buttons are positioned against this
+   * box -- so they would sit out in the black rather than on the picture.
+   * Handing it a definite height and an aspect ratio with the width left `auto`
+   * makes the box the size of the picture instead.
+   *
+   * `[data-main="share"]` is the focus layout, where the shared screen is what
+   * somebody put in the middle. It is here rather than beside its own rules
+   * because it is the same sentence: upright the width runs out and the block
+   * above sizes the picture from it, sideways the height does and this sizes it
+   * from that. Written the other way round, a 16:9 picture drawn to the width
+   * of a landscape window is 460 pixels tall in a stage with 289 -- and
+   * centred, so it hangs off both ends of it.
+   */
+  #room[data-fullscreen="off"] .stage[data-layout="share"] .share-view,
+  #room[data-fullscreen="off"] .stage[data-main="share"] .share-view {
+    flex: 1;
+    min-height: 0;
+    align-self: center;
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  #room[data-fullscreen="off"] .stage[data-layout="share"] .share-frame,
+  #room[data-fullscreen="off"] .stage[data-main="share"] .share-frame {
+    height: 100%;
+    width: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  /*
+   * The faces beside it. The width is on the tiles and the track is `auto`, not
+   * the other way round, so that a room with nobody else in it -- where the
+   * tiles are `hidden`, and a hidden element is not a grid item at all --
+   * collapses the track rather than leaving a 15rem hole beside the picture.
+   */
+  #room[data-fullscreen="off"] .stage[data-layout="share"] .cards[data-compact="true"] {
+    width: 15rem;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  }
+
+  .bar {
+    margin-top: 0.4rem;
+    padding-top: 0.4rem;
+    padding-bottom: calc(0.4rem + env(safe-area-inset-bottom));
+  }
+
+  /*
+   * Focus goes back to a column beside the middle rather than a strip beneath
+   * it. The strip is what a window too narrow for two columns gets, and its
+   * reason is written at 64rem above: with a roster column on one side and a
+   * strip on the other, a 1024-pixel window has about 300 left for the thing
+   * somebody asked to look at.
+   *
+   * Sideways neither half of that holds. The roster is a line across the top
+   * and has taken no width at all, so a 12rem column still leaves 630 for the
+   * middle -- and the height, which is the one thing there is none of, is what
+   * the strip was spending: 150 pixels of it, off a stage that had 289. Focused
+   * on the shared screen that left a picture 90 pixels across.
+   */
+  .stage[data-layout="focus"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel,
+  .stage[data-layout="focus"][data-main="share"] .cards {
+    grid-area: 1 / 2;
+  }
+
+  .stage[data-layout="focus"] .cards {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .stage[data-layout="focus"][data-main="person"] .reel .share {
+    width: auto;
+  }
+
+  .stage[data-layout="focus"][data-main="share"] .cards {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  li[data-speaking="true"] .level {
+    box-shadow: 0 0 0 4px rgb(79 209 197 / 0.25);
+  }
+}

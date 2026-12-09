@@ -1,0 +1,19 @@
+[package]
+name = "mediacore-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pbjson.workspace = true
+pbjson-types.workspace = true
+prost.workspace = true
+serde.workspace = true
+
+[build-dependencies]
+pbjson-build.workspace = true
+prost.workspace = true
+prost-build.workspace = true
+prost-types.workspace = true
+protox.workspace = true

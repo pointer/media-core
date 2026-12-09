@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0c0f" />
+    <title>MediaCore</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="icon-mic" viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="10" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0" />
+        <path d="M12 18v3" />
+      </symbol>
+      <symbol id="icon-mic-off" viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="10" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0" />
+        <path d="M12 18v3" />
+        <path d="M4 4l16 16" />
+      </symbol>
+      <symbol id="icon-speaker" viewBox="0 0 24 24">
+        <path d="M4 9h4l5-4v14l-5-4H4z" />
+        <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+      </symbol>
+      <symbol id="icon-speaker-off" viewBox="0 0 24 24">
+        <path d="M4 9h4l5-4v14l-5-4H4z" />
+        <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M4 4l16 16" />
+      </symbol>
+      <symbol id="icon-screen" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M9 20h6" />
+        <path d="M12 16v4" />
+      </symbol>
+      <symbol id="icon-screen-off" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M9 20h6" />
+        <path d="M12 16v4" />
+        <path d="M4 4l16 16" />
+      </symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24">
+        <rect x="3" y="6" width="12" height="12" rx="2" />
+        <path d="M15 10.5l6-3.5v10l-6-3.5z" />
+      </symbol>
+      <symbol id="icon-camera-off" viewBox="0 0 24 24">
+        <rect x="3" y="6" width="12" height="12" rx="2" />
+        <path d="M15 10.5l6-3.5v10l-6-3.5z" />
+        <path d="M4 4l16 16" />
+      </symbol>
+      <symbol id="icon-levels" viewBox="0 0 24 24">
+        <path d="M3 12h2" />
+        <path d="M8 8v8" />
+        <path d="M12 4v16" />
+        <path d="M16 9v6" />
+        <path d="M20 11v2" />
+      </symbol>
+      <symbol id="icon-gauge" viewBox="0 0 24 24">
+        <path d="M4 17a8 8 0 1 1 16 0" />
+        <path d="M12 17l4-5" />
+      </symbol>
+      <symbol id="icon-leave" viewBox="0 0 24 24">
+        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+        <path d="M10 8l-4 4 4 4" />
+        <path d="M6 12h9" />
+      </symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24">
+        <path d="M6 15l6-6 6 6" />
+      </symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24">
+        <path d="M9 4H4v5" />
+        <path d="M15 4h5v5" />
+        <path d="M15 20h5v-5" />
+        <path d="M9 20H4v-5" />
+      </symbol>
+      <symbol id="icon-collapse" viewBox="0 0 24 24">
+        <path d="M4 9h5V4" />
+        <path d="M20 9h-5V4" />
+        <path d="M20 15h-5v5" />
+        <path d="M4 15h5v5" />
+      </symbol>
+      <symbol id="icon-middle" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="11" height="14" rx="2" />
+        <rect x="16" y="5" width="5" height="6" rx="1.5" />
+        <rect x="16" y="13" width="5" height="6" rx="1.5" />
+      </symbol>
+      <symbol id="icon-more" viewBox="0 0 24 24">
+        <path d="M5 12h.01" stroke-width="2.4" />
+        <path d="M12 12h.01" stroke-width="2.4" />
+        <path d="M19 12h.01" stroke-width="2.4" />
+      </symbol>
+      <symbol id="icon-grid" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="8" height="7" rx="1.5" />
+        <rect x="13" y="4" width="8" height="7" rx="1.5" />
+        <rect x="3" y="13" width="8" height="7" rx="1.5" />
+        <rect x="13" y="13" width="8" height="7" rx="1.5" />
+      </symbol>
+    </svg>
+
+    <main class="page">
+      <section id="lobby" class="lobby">
+        <div class="card">
+          <header class="brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-mark">MediaCore</span>
+          </header>
+
+          <h1>Join the room</h1>
+          <p class="lede">
+            Everyone in <code id="lobby-room">&hellip;</code> hears everyone else.
+            Audio only unless you ask for the camera.
+          </p>
+
+          <p id="signed-in" class="signed-in" hidden>
+            Joining as <strong id="signed-in-name"></strong>.
+            <a id="sign-out" href="/auth/logout">Sign out</a>
+          </p>
+
+          <form id="join-form" novalidate>
+            <p id="pass-note" class="lede" hidden>
+              Joining <strong id="pass-room">&hellip;</strong> as
+              <strong id="pass-who">&hellip;</strong>, from the link you opened.
+            </p>
+
+            <div class="field" id="room-field">
+              <label for="join-room">Room</label>
+              <input
+                id="join-room"
+                name="room"
+                type="text"
+                maxlength="64"
+                placeholder="standup"
+                autocomplete="off"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                disabled
+              />
+            </div>
+
+            <div class="field" id="name-field">
+              <label for="name">Your name</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                maxlength="40"
+                placeholder="Alice"
+                autocomplete="off"
+                autocapitalize="words"
+                spellcheck="false"
+                disabled
+              />
+            </div>
+
+            <label class="toggle" for="with-video">
+              <input id="with-video" name="with-video" type="checkbox" disabled />
+              <span>Publish my camera too, with simulcast</span>
+            </label>
+
+            <button id="join" type="submit" disabled>Join</button>
+          </form>
+
+          <p id="lobby-status" class="status" role="status">Loading the client&hellip;</p>
+          <div id="lobby-error" class="alert" role="alert" hidden></div>
+        </div>
+      </section>
+
+      <div id="room" class="shell" data-fullscreen="off" hidden>
+        <aside
+          id="roster"
+          class="roster"
+          aria-label="People in the room"
+          data-people="shut"
+          data-panel="people"
+        >
+          <header class="roster-head">
+            <div class="roster-title">
+              <h1 class="brand-mark room-brand">MediaCore</h1>
+              <p class="lede room-line">
+                <span id="room-address">&hellip;</span>
+                <span id="room-count">&hellip;</span>
+              </p>
+            </div>
+            <span id="room-state" class="pill">connecting</span>
+            <button
+              id="people-toggle"
+              class="people-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="participants"
+            >
+              <span id="people-count" class="people-count">&hellip;</span>
+              <span id="people-unread" class="unread" hidden></span>
+              <svg class="icon" aria-hidden="true"><use href="#icon-chevron" /></svg>
+            </button>
+          </header>
+
+          <div id="roster-sheet" class="roster-sheet">
+            <div class="panel-tabs" role="group" aria-label="Who is here, and what has been said">
+              <button
+                id="people-tab"
+                class="panel-tab"
+                type="button"
+                aria-pressed="true"
+                aria-controls="participants"
+              >
+                People
+              </button>
+              <button
+                id="chat-tab"
+                class="panel-tab"
+                type="button"
+                aria-pressed="false"
+                aria-controls="chat"
+              >
+                Chat<span id="chat-unread" class="unread" hidden></span>
+              </button>
+            </div>
+
+            <ul id="participants" class="participants"></ul>
+
+            <section id="chat" class="chat" aria-label="Chat" hidden>
+              <ol
+                id="chat-log"
+                class="chat-log"
+                role="log"
+                aria-live="polite"
+                aria-relevant="additions"
+              ></ol>
+              <p id="chat-empty" class="chat-empty">
+                Nothing has been said since you joined. This room keeps no history: what was said
+                before you arrived is not here, and what is said now goes when you leave.
+              </p>
+              <form id="chat-form" class="chat-form" novalidate>
+                <input
+                  id="chat-text"
+                  class="chat-text"
+                  type="text"
+                  maxlength="2000"
+                  placeholder="Say something"
+                  aria-label="Message to everyone in the room"
+                  autocomplete="off"
+                  spellcheck="true"
+                  enterkeyhint="send"
+                />
+                <button id="chat-send" class="chat-send" type="submit">Send</button>
+              </form>
+              <p id="chat-note" class="chat-note" hidden></p>
+            </section>
+
+            <footer class="foot">
+              <span id="foot-url"></span>
+              <a class="foot-notice" href="/NOTICE.txt" target="_blank" rel="noopener"
+                >third-party notices</a
+              >
+            </footer>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div id="stage" class="stage" data-layout="grid" data-main="none">
+            <ul id="spotlight" class="spotlight" aria-label="In the middle" hidden></ul>
+
+            <div class="reel">
+              <section id="share" class="share" aria-label="Shared screen" hidden>
+                <div class="share-view">
+                  <div id="share-frame" class="share-frame"></div>
+                  <p id="share-stats" class="share-stats" hidden></p>
+                  <div class="share-acts">
+                    <button
+                      id="share-focus"
+                      class="share-act"
+                      type="button"
+                      aria-pressed="false"
+                      aria-label="Focus the shared screen"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#icon-middle" /></svg>
+                      <span class="act-label" id="share-focus-label">Focus</span>
+                    </button>
+                    <button
+                      id="share-fullscreen"
+                      class="share-act"
+                      type="button"
+                      aria-pressed="false"
+                      aria-label="Show the shared screen fullscreen"
+                    >
+                      <svg class="icon" aria-hidden="true"><use href="#icon-expand" /></svg>
+                      <span class="act-label" id="share-fullscreen-label">Fullscreen</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="share-foot">
+                  <p id="share-who" class="share-who"></p>
+                  <div id="share-live" class="share-live" hidden>
+                    <span id="share-state" class="pill">connecting</span>
+                    <p id="share-speaking" class="share-speaking"></p>
+                  </div>
+                  <div
+                    id="share-tabs"
+                    class="share-tabs"
+                    role="group"
+                    aria-label="Screens being shared"
+                    hidden
+                  ></div>
+                </div>
+              </section>
+
+              <ul id="cards" class="cards"></ul>
+            </div>
+
+            <section id="bench" class="bench" aria-label="Bandwidth bench" hidden>
+              <h2 class="bench-head">Bandwidth bench</h2>
+              <dl id="link" class="link">
+                <div>
+                  <dt>browser estimate in</dt>
+                  <dd id="link-estimate">&mdash;</dd>
+                </div>
+                <div>
+                  <dt>arriving now</dt>
+                  <dd id="link-arriving">&mdash;</dd>
+                </div>
+                <div>
+                  <dt>video arriving</dt>
+                  <dd id="link-video">&mdash;</dd>
+                </div>
+                <div>
+                  <dt>round trip</dt>
+                  <dd id="link-rtt">&mdash;</dd>
+                </div>
+                <div>
+                  <dt>browser estimate out</dt>
+                  <dd id="link-sending">&mdash;</dd>
+                </div>
+              </dl>
+
+              <h3 class="bench-head">Microphone denoiser</h3>
+              <dl id="denoise" class="link"></dl>
+              <p class="bench-note">
+                Levels are the signal either side of our node, measured on the render thread that
+                runs it. The cost is the wall clock between the node before it returning and the
+                node after it being entered, so it is the denoiser's own time and not a figure from
+                a data sheet; the audio budget is that cost against the 2.67 ms the browser allows
+                per block. A tilde marks a cost estimated from a whole-millisecond clock, which is
+                all Chrome's render thread offers. Keeping up needs no such clock: it is the audio
+                this machine produced against the wall time it took, and past 125 % for three
+                seconds the node comes out. A dash means the browser would not give the number up;
+                hover it to read why.
+              </p>
+
+              <ul id="tiles" class="tiles" hidden></ul>
+
+              <p class="bench-note">
+                Every number here is the browser's own, sampled once a second. A dash is a value
+                this browser did not report; hover it to read why. The tiles carry the video while
+                this view is open, so a track is never attached twice.
+              </p>
+            </section>
+          </div>
+
+          <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+            <span id="notice-text"></span>
+            <button id="notice-dismiss" class="link-button" type="button">Dismiss</button>
+          </div>
+
+          <div id="room-error" class="alert" role="alert" hidden></div>
+
+          <button id="enable-audio" class="banner" type="button" hidden>
+            This browser is holding back audio playback. Press to let it start.
+          </button>
+
+          <div class="dock">
+            <div id="audio-menu" class="menu" aria-labelledby="audio-settings" hidden>
+              <div class="menu-block">
+                <label for="mic-select">Microphone</label>
+                <select id="mic-select"></select>
+                <p id="mic-note" class="menu-note"></p>
+              </div>
+
+              <div class="menu-block">
+                <h2 class="menu-head" id="noise-head">Noise suppression</h2>
+                <ul
+                  id="noise-choices"
+                  class="choices"
+                  role="radiogroup"
+                  aria-labelledby="noise-head"
+                ></ul>
+                <p id="noise-effective" class="switch-effective"></p>
+                <p id="noise-note" class="menu-note" hidden></p>
+                <p class="menu-note">
+                  One suppressor at a time. Two in series sound worse than either alone, so the
+                  browser's own noise suppression and voice isolation are turned off whenever ours
+                  is running, and they are not offered separately. Echo cancellation is not part of
+                  this choice and stays on.
+                </p>
+              </div>
+
+              <div class="menu-block">
+                <h2 class="menu-head">The browser's own processing</h2>
+                <ul id="processing" class="switches"></ul>
+                <p id="processing-note" class="menu-note">
+                  These are constraints handed to the browser before the audio is encoded. The server
+                  forwards encoded packets and never decodes them, so nothing here can be undone or
+                  improved later.
+                </p>
+              </div>
+
+              <div class="menu-foot">
+                <button id="audio-close" class="link-button" type="button">Close</button>
+              </div>
+            </div>
+
+            <div class="bar" id="bar" role="group" aria-label="Call controls" data-more="shut">
+              <button id="mute" class="control" type="button" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#icon-mic" /></svg>
+                <span class="control-label" id="mute-label">Mute</span>
+              </button>
+
+              <button id="deafen" class="control" type="button" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#icon-speaker" /></svg>
+                <span class="control-label" id="deafen-label">Mute speaker</span>
+              </button>
+
+              <button
+                id="audio-settings"
+                class="control chevron"
+                type="button"
+                aria-label="Microphone and audio processing"
+                aria-expanded="false"
+                aria-controls="audio-menu"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron" /></svg>
+                <span class="control-label">Audio input</span>
+              </button>
+
+              <button id="noise" class="control" type="button" aria-pressed="true">
+                <svg class="icon" aria-hidden="true"><use href="#icon-levels" /></svg>
+                <span class="control-label">Noise suppression</span>
+                <span class="control-sub" id="noise-sub">&mdash;</span>
+              </button>
+
+              <button id="share-screen" class="control" type="button" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#icon-screen" /></svg>
+                <span class="control-label" id="share-label">Share screen</span>
+              </button>
+
+              <button id="camera" class="control" type="button" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#icon-camera" /></svg>
+                <span class="control-label" id="camera-label">Start camera</span>
+              </button>
+
+              <button
+                id="bench-toggle"
+                class="control"
+                type="button"
+                aria-pressed="false"
+                aria-controls="bench"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#icon-gauge" /></svg>
+                <span class="control-label">Bench</span>
+              </button>
+
+              <button
+                id="bar-more"
+                class="control more"
+                type="button"
+                aria-expanded="false"
+                aria-controls="audio-settings noise share-screen bench-toggle"
+                aria-label="The rest of the call controls"
+              >
+                <svg class="icon" aria-hidden="true"><use href="#icon-more" /></svg>
+                <span class="control-label">More</span>
+              </button>
+
+              <button id="leave" class="control danger" type="button" aria-label="Leave the room">
+                <svg class="icon" aria-hidden="true"><use href="#icon-leave" /></svg>
+                <span class="control-label">Leave</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="audio" class="sink" aria-hidden="true"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

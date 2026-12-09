@@ -1,0 +1,18 @@
+[package]
+name = "mediacore-room"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mediacore-events.workspace = true
+mediacore-proto.workspace = true
+mediacore-session.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

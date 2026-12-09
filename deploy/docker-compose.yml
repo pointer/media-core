@@ -1,0 +1,302 @@
+name: mediacore
+
+# Three containers, and a fourth that starts only when it is asked for:
+#   caddy  terminates TLS, serves the front end at / and proxies /rtc, /twirp
+#          and /swagger to the SFU
+#   front  the page and the token endpoint
+#   sfu    signalling on 7880, the room service API and its documentation page,
+#          and, crucially, media on UDP straight from the host
+#   turn   a relay for clients that cannot reach that UDP port at all. Behind a
+#          compose profile: `docker compose up` does not start it, because a
+#          deployment that does not need a relay must not be made to run one
+#
+# Media never passes through Caddy. The UDP port is published on the host and the
+# SFU tells every client to send media to MEDIACORE_ADVERTISE_IP on that port.
+#
+# The ${VAR:?...} guards below are the whole point of deploy/.env.example
+# shipping those variables empty: a half-edited .env stops the stack here, with
+# the name of the variable and what to put in it, instead of starting a service
+# that signals fine and carries no audio.
+
+x-mediacore-image: &mediacore-image
+  build:
+    context: ..
+    dockerfile: Dockerfile
+    # Not the image the chart installs, and that is deliberate. The published
+    # image is distroless -- no shell in it at all -- and the sfu service below
+    # starts through `/bin/sh start-sfu.sh`, which checks the things the server
+    # cannot and builds the ice_servers block. This target is that same build
+    # with debian under it, so the script has a shell to run in. Both stages take
+    # the same two binaries out of the same cargo build; the Dockerfile says the
+    # rest.
+    target: shell
+  image: mediacore:local
+
+x-api-secret: &api-secret
+  MEDIACORE_API_SECRET: ${MEDIACORE_API_SECRET:?set MEDIACORE_API_SECRET in deploy/.env; generate one with `openssl rand -hex 32`. Both the SFU and the front end refuse to start without it, and the stack would crash-loop behind a 502 with nothing readable in the browser}
+
+services:
+  sfu:
+    <<: *mediacore-image
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *api-secret
+      # The address put into ICE candidates. Wrong value: signalling works,
+      # nobody hears anything. See deploy/.env.example.
+      MEDIACORE_ADVERTISE_IP: ${MEDIACORE_ADVERTISE_IP:?set MEDIACORE_ADVERTISE_IP in deploy/.env to the ip address clients reach this host on, e.g. 203.0.113.7}
+      MEDIACORE_RTC_UDP_PORT: ${MEDIACORE_RTC_UDP_PORT:-7882}
+      MEDIACORE_LOG_LEVEL: ${MEDIACORE_LOG_LEVEL:-info}
+      # Every MEDIACORE_TURN_* this container reads is named here, although
+      # `env_file` above would already carry all of them, and the reason is
+      # precedence rather than tidiness. A variable exported in the operator's
+      # shell -- a provisioning script, a sourced file, a CI runner, or
+      # `MEDIACORE_TURN_SECRET=$(openssl rand -hex 32) docker compose ... up` --
+      # wins over an interpolated ${VAR} here and loses to a line in a file
+      # named by `env_file`. The turn service below has no `env_file` and must
+      # not be given one -- that would hand a relay the token-signing secret --
+      # so it resolves these by interpolation; taking them from the file on this
+      # side would have the two halves signing and checking with different
+      # secrets the moment one is exported. What that looks like is 401 on every
+      # allocation, for exactly the clients the relay was started for, with
+      # nothing in this container's log about it.
+      #
+      # No ${VAR:?...} guards, for the reason spelled out on the turn service:
+      # a relay nobody asked for must cost nobody a refusal. Empty is how this
+      # stack ships and start-sfu.sh reads empty as "no relay".
+      MEDIACORE_TURN_SECRET: ${MEDIACORE_TURN_SECRET:-}
+      MEDIACORE_TURN_HOST: ${MEDIACORE_TURN_HOST:-}
+      MEDIACORE_TURN_PORT: ${MEDIACORE_TURN_PORT:-}
+      MEDIACORE_TURN_TTL_SECONDS: ${MEDIACORE_TURN_TTL_SECONDS:-}
+      MEDIACORE_TURN_TLS_PORT: ${MEDIACORE_TURN_TLS_PORT:-}
+      # Paths in the turn container, which this one cannot read. Named here
+      # because whether they are set is what decides that clients are offered a
+      # turns: url at all, and that decision has to be made from the same
+      # values coturn was started with.
+      MEDIACORE_TURN_TLS_CERT: ${MEDIACORE_TURN_TLS_CERT:-}
+      MEDIACORE_TURN_TLS_KEY: ${MEDIACORE_TURN_TLS_KEY:-}
+    command: ["/bin/sh", "/etc/mediacore/start-sfu.sh"]
+    volumes:
+      - ./mediacore.yaml.template:/etc/mediacore/mediacore.yaml.template:ro
+      - ./start-sfu.sh:/etc/mediacore/start-sfu.sh:ro
+      # The record of every meeting this server has held. Outside the image on
+      # purpose: the container is replaced on every release, and a history that
+      # lives inside it is a history that ends at the last deploy. The path
+      # matches sessions.directory in mediacore.yaml.template.
+      - sessions:/var/lib/mediacore/sessions
+      # Events promised to a webhook endpoint or a broker and not yet taken by
+      # it. Outside the image for the same reason and a sharper one: an endpoint
+      # that is away over a release would otherwise lose exactly the events it
+      # was away for, which is the outage the outbox exists for. Empty and
+      # unused until events.webhooks.urls or events.kafka.brokers names
+      # somebody. The path matches events.directory in mediacore.yaml.template.
+      - events:/var/lib/mediacore/events
+      # Audio being recorded, and recordings not yet uploaded to the bucket.
+      # Outside the image for the sharpest of these reasons: a release during a
+      # meeting would take the meeting's audio with the old container. Empty and
+      # unused until recording is switched on. The path matches
+      # recording.directory in mediacore.yaml.template.
+      - recordings:/var/lib/mediacore/recordings
+    ports:
+      # Signalling reaches the SFU over the compose network; this mapping is for
+      # the operator on the host, not for clients. It is now also the way to
+      # read the API documentation without putting it on the public origin:
+      # http://127.0.0.1:7880/swagger works over an SSH tunnel, and its
+      # Try-it-out button posts to the same 127.0.0.1:7880, because the page
+      # and the API are one service.
+      - "127.0.0.1:7880:7880"
+      # Host port and container port must be the same number: ICE replies leave
+      # the container from the port it bound, and a rewritten port breaks the
+      # candidate the client was given.
+      - "${MEDIACORE_RTC_UDP_PORT:-7882}:${MEDIACORE_RTC_UDP_PORT:-7882}/udp"
+    healthcheck:
+      # The server asks itself. There is no curl in the image any more -- the
+      # published one has no shell either -- and the binary already knows what a
+      # healthy answer looks like: it reads `/healthz` and insists the body is
+      # this server's health line, where curl would have accepted a 200 from
+      # anything that happened to be on the port. Its default port is the one
+      # mediacore-config defaults to -- taken from it rather than written out
+      # again -- which is the 7880 mediacore.yaml.template sets below. A
+      # deployment that changes the template's `port:` changes this line with it,
+      # `healthcheck --port <n>`: a fresh process here cannot read the config, so
+      # that is the one thing it has to be told.
+      test: ["CMD", "/usr/local/bin/mediacore", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  front:
+    # Same image as the sfu, built once by that service. Two services that both
+    # declare the build would race to export the same tag and one of them fails.
+    image: mediacore:local
+    restart: unless-stopped
+    # No depends_on: the front end never talks to the SFU. It signs tokens the
+    # SFU verifies later, and the browser is what connects the two.
+    env_file:
+      - .env
+    environment:
+      <<: *api-secret
+      # What the browser is told to connect to. Same origin as the page, so the
+      # certificate the visitor accepted for the page also covers the WebSocket.
+      # A scheme or a slash in MEDIACORE_PUBLIC_HOST makes this an unusable url
+      # and the front end refuses to start, naming the variable.
+      MEDIACORE_FRONT_WS_URL: wss://${MEDIACORE_PUBLIC_HOST:?set MEDIACORE_PUBLIC_HOST in deploy/.env to the domain or ip visitors type, with no scheme and no trailing slash}
+      # The origin a browser reaches this stack at. Read only when signing in is
+      # switched on, and derived from the same one host name the certificate and
+      # the WebSocket url come from -- because the redirect uri built from it
+      # has to equal the one registered with the identity provider to the
+      # character, and a provider refuses a request over exactly that.
+      MEDIACORE_FRONT_PUBLIC_URL: https://${MEDIACORE_PUBLIC_HOST:?set MEDIACORE_PUBLIC_HOST in deploy/.env to the domain or ip visitors type, with no scheme and no trailing slash}
+      MEDIACORE_FRONT_PORT: "8080"
+    command: ["/usr/local/bin/mediacore-front"]
+    expose:
+      - "8080"
+    healthcheck:
+      # As on the sfu, and it works out the port with the same code the front end
+      # binds from -- one reading of MEDIACORE_FRONT_PORT, so the two cannot
+      # disagree about which port to ask on. That includes reading it the same way
+      # when it is set and empty, which is what an unset variable interpolates to
+      # here and what a chart renders from a value that is not there: silence,
+      # and 8080. Two readings of it had this check refusing an empty value while
+      # the front end beside it served happily on 8080, which is a container
+      # docker holds `unhealthy` for ever and a caddy that never starts, on a
+      # stack with nothing wrong with it.
+      test: ["CMD", "/usr/local/bin/mediacore-front", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Health conditions, not bare names: without them Caddy answers 502 for the
+    # first half minute while the two upstreams are still starting, which reads
+    # exactly like a broken deployment to whoever opens the URL.
+    depends_on:
+      front:
+        condition: service_healthy
+      sfu:
+        condition: service_healthy
+    # No env_file here on purpose. Caddy has no use for the token-signing
+    # secret, and .env would hand it the lot; it gets the two variables it
+    # actually reads and nothing else.
+    environment:
+      MEDIACORE_PUBLIC_HOST: ${MEDIACORE_PUBLIC_HOST:?set MEDIACORE_PUBLIC_HOST in deploy/.env to the domain or ip visitors type, with no scheme and no trailing slash}
+      MEDIACORE_TLS: ${MEDIACORE_TLS:-internal}
+    # entrypoint, not command: the caddy image's entrypoint is `caddy` itself,
+    # so a command here would be passed to it as arguments.
+    entrypoint: ["/bin/sh", "/etc/caddy/start-caddy.sh"]
+    ports:
+      # 80 is not decoration: it carries the ACME HTTP challenge for a real
+      # domain, and the redirect to https for everyone who omits the scheme.
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./start-caddy.sh:/etc/caddy/start-caddy.sh:ro
+      # Certificates and, in internal mode, the local CA root live here. Losing
+      # this volume means a new root and a fresh warning for every visitor.
+      - caddy_data:/data
+      - caddy_config:/config
+      # Own certificate instead of ACME or the local CA: put cert.pem and
+      # key.pem in deploy/certs, uncomment, and set
+      # MEDIACORE_TLS="/certs/cert.pem /certs/key.pem".
+      # - ./certs:/certs:ro
+
+  turn:
+    # Not started by `docker compose up`. `docker compose --profile turn up -d`
+    # brings it in, and so does COMPOSE_PROFILES=turn in .env or in the shell,
+    # which is the form to want: `up -d` and `pull` act on the set of services
+    # the profiles decide, so without one of the two an edit to .env re-creates
+    # the sfu with a new secret and leaves this container running with the old
+    # one. Commands that name the service -- `logs turn`, `restart turn`,
+    # `exec turn` -- need neither.
+    #
+    # Off by default because most deployments do not need it: a relay is for
+    # the clients whose own network will not let them reach the SFU's UDP port,
+    # and one that is not needed is one more process listening on the internet.
+    profiles: ["turn"]
+    # Any coturn from 4.5 on understands this configuration. The tag floats
+    # like the rest of them here; pin it by digest for a deployment you intend
+    # to reproduce.
+    image: coturn/coturn:4
+    restart: unless-stopped
+    # THE REASON THERE IS NO PUBLISHED PORT RANGE HERE. coturn hands out one
+    # UDP port per allocation from the relay range, and publishing a range
+    # gives docker a userland proxy per port: a hundred processes for a hundred
+    # ports, slow to start, and every one of them a copy through userland in the
+    # middle of the media path. It would also rewrite the addresses the relay
+    # and its peers see of each other, which is exactly what coturn's
+    # permissions are made of.
+    #
+    # What host networking costs is the isolation: coturn binds the host's own
+    # addresses, the relay range is the host's, and a `ports:` block here would
+    # do nothing. Linux only -- Docker Desktop on macOS and Windows runs a VM,
+    # and its "host" is not the machine you are sitting at.
+    network_mode: host
+    # No depends_on. The relay never talks to the SFU: it forwards packets
+    # towards the address clients were told to send media to, whoever happens
+    # to be listening there, and it has nothing to wait for at startup.
+    #
+    # No env_file either, for the reason caddy has none: this container has no
+    # business with the token-signing secret, and .env would hand it the whole
+    # file. It gets the variables it reads and nothing else.
+    environment:
+      # None of these carry a ${VAR:?...} guard, and this is the one service in
+      # this file where a guard would be wrong: compose interpolates every
+      # service before it decides which profiles are running, so a required
+      # variable here would stop `docker compose up` for every deployment that
+      # never asked for a relay. start-turn.sh refuses instead, with the same
+      # explanations, when the relay is actually being started.
+      #
+      # The sfu service names every one of these that it reads too, in the same
+      # interpolated form, so the two containers cannot end up resolving the
+      # shared secret from different places. See the note there.
+      MEDIACORE_TURN_SECRET: ${MEDIACORE_TURN_SECRET:-}
+      MEDIACORE_TURN_PORT: ${MEDIACORE_TURN_PORT:-}
+      MEDIACORE_TURN_REALM: ${MEDIACORE_TURN_REALM:-}
+      MEDIACORE_TURN_EXTERNAL_IP: ${MEDIACORE_TURN_EXTERNAL_IP:-}
+      MEDIACORE_TURN_ALLOWED_PEER_IP: ${MEDIACORE_TURN_ALLOWED_PEER_IP:-}
+      MEDIACORE_TURN_RELAY_MIN_PORT: ${MEDIACORE_TURN_RELAY_MIN_PORT:-}
+      MEDIACORE_TURN_RELAY_MAX_PORT: ${MEDIACORE_TURN_RELAY_MAX_PORT:-}
+      MEDIACORE_TURN_TLS_PORT: ${MEDIACORE_TURN_TLS_PORT:-}
+      MEDIACORE_TURN_TLS_CERT: ${MEDIACORE_TURN_TLS_CERT:-}
+      MEDIACORE_TURN_TLS_KEY: ${MEDIACORE_TURN_TLS_KEY:-}
+      # The realm, the address to advertise and the one peer this relay may
+      # reach all follow the rest of the deployment when they are not set for
+      # themselves. start-turn.sh does that, and these two are what it needs to.
+      MEDIACORE_PUBLIC_HOST: ${MEDIACORE_PUBLIC_HOST:-}
+      MEDIACORE_ADVERTISE_IP: ${MEDIACORE_ADVERTISE_IP:-}
+    # entrypoint, not command: the coturn image has an entrypoint of its own
+    # that runs turnserver, so a command here would arrive as arguments to
+    # turnserver rather than being run at all -- the same trap the caddy service
+    # above has a note about.
+    entrypoint: ["/bin/sh", "/etc/coturn/start-turn.sh"]
+    volumes:
+      - ./turnserver.conf.template:/etc/coturn/turnserver.conf.template:ro
+      - ./start-turn.sh:/etc/coturn/start-turn.sh:ro
+      # For turns: -- TURN over TLS. Put cert.pem and key.pem in deploy/certs,
+      # uncomment, and set MEDIACORE_TURN_TLS_CERT=/certs/cert.pem and
+      # MEDIACORE_TURN_TLS_KEY=/certs/key.pem. Setting those two and leaving
+      # this line commented is how it is got wrong; start-turn.sh refuses to
+      # start on a path it cannot read a file at, rather than let coturn open no
+      # listener while the SFU tells clients there is a turns: url. Read "TURN
+      # over TLS, and port 443" in README.md first: what this cures and what it
+      # does not is worth knowing before spending an afternoon on it.
+      # - ./certs:/certs:ro
+    # No healthcheck. Nothing in this stack waits on the relay -- clients are
+    # told about it and reach the SFU directly whenever they can -- and the
+    # only honest check would be to authenticate and allocate, which needs
+    # a credential this container has no way to mint. `docker compose logs turn`
+    # is where a refusal shows up, and README.md has the one-line uclient
+    # command that proves the whole path.
+
+volumes:
+  caddy_data:
+  caddy_config:
+  sessions:
+  events:
+  recordings:
