@@ -4,9 +4,10 @@ mediacore is GlobalArt's media server: a selective forwarding unit written in Ru
 [str0m](https://github.com/algesten/str0m). It speaks the LiveKit signalling protocol and room API,
 so LiveKit's client SDKs for web, iOS and Android and its server SDKs work against it unmodified. It
 forwards audio and simulcast video, picks each subscriber's layer from its bandwidth estimate, carries
-data channels, records meeting audio to Ogg and uploads it to S3, sends events to webhooks and Kafka,
-and keeps a record of every meeting in PostgreSQL or in a directory. Several nodes can run as one
-cluster, with a node registry and a signal relay between them.
+data channels, automatically records meeting audio to Ogg and uploads it to S3, and offers a separate
+on-demand room-composite MP4 Egress service. It sends events to webhooks and Kafka, and keeps a record
+of every meeting in PostgreSQL or in a directory. Several nodes can run as one cluster, with a node
+registry and a signal relay between them.
 
 ## Quick start
 
@@ -62,9 +63,16 @@ machine.
 |---|---|
 | `/rtc` | LiveKit signalling WebSocket |
 | `/twirp/mediacore.RoomService/*` | room API; also served at LiveKit's `/twirp/livekit.RoomService/*` |
+| `/twirp/mediacore.Egress/*` | room-composite Egress; also served at `/twirp/livekit.Egress/*` when the LiveKit alias is enabled |
 | `/swagger` | the room and session API, documented and callable |
 | `/healthz`, `/readyz` | liveness and readiness |
 | `/metrics` | Prometheus metrics |
+
+Automatic per-participant Ogg recording and on-demand room-composite MP4 Egress
+are separate workflows. Egress requires an operator-provided FFmpeg executable,
+writes files locally under the recording directory, and does not recover its
+in-memory job list after restart. See [docs/egress.md](docs/egress.md) for its
+supported methods and deployment limits.
 
 Plain HTTP is enough for the tests and for clients on localhost. For anything else, put TLS in front
 as `deploy/` does. The front end is documented in [crates/front/README.md](crates/front/README.md).
@@ -100,7 +108,7 @@ mediacore-load --api-secret <secret> --rooms 4 --churn-secs 2 ladder --start 24 
 | `crates/transport` | ICE, DTLS-SRTP, RTP in and out, one task per peer connection |
 | `crates/sfu` | packet forwarding: sequence and timestamp rewriting, keyframes, simulcast layers |
 | `crates/session` | meeting records and the recording upload queue, in a directory or in PostgreSQL |
-| `crates/recording` | Opus into Ogg without decoding, and the upload to object storage |
+| `crates/recording` | automatic per-participant Opus into Ogg without decoding, and upload to object storage |
 | `crates/events` | webhooks, the Kafka producer and the outbox behind them |
 | `crates/auth`, `crates/config`, `crates/proto` | access tokens, YAML configuration, LiveKit protobufs |
 | `crates/client` | a client that publishes real RTP, for the tests |

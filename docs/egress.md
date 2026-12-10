@@ -18,7 +18,10 @@ compatibility alias for VisualTalk clients.
   Opus audio are currently supported. The grid accepts at most 16 video tracks.
 - One capture may run per room. The publisher path never waits for the Egress
   worker; its queue is capped at 128 frames and 32 MiB. If frames are dropped,
-  the job fails rather than publishing an incomplete recording.
+  the job fails rather than publishing an incomplete recording. Queue and byte
+  budget drops are included in the job result. A frame dropped while the capture
+  registry is temporarily write-locked is counted internally but is not
+  currently attributed to a job.
 - At most four jobs may be starting, capturing, or finalizing across a MediaCore
   process. The in-memory registry retains at most 1,000 jobs, evicting the
   oldest terminal job when it needs space.
@@ -28,13 +31,14 @@ remains unchanged.
 
 ## Runtime dependency
 
-The media worker invokes FFmpeg after capture stops. It resolves the executable
-from `MEDIACORE_FFMPEG`, or from `PATH` when that variable is unset. It checks
-that the executable runs correctly and has the required `libx264`/AAC encoders, VP8/Opus
-decoders, MP4 muxer, IVF/Ogg demuxers, and audio/video filters before marking a
-job active. If FFmpeg is unavailable or missing a capability, the job is
-reported as failed with the reason; MediaCore does not silently report a
-successful recording.
+The media worker probes FFmpeg before marking a job active, then invokes it to
+compose and encode the MP4 after capture stops. It resolves the executable from
+`MEDIACORE_FFMPEG`, or from `PATH` when that variable is unset. It checks that
+the executable runs correctly and has the required `libx264`/AAC encoders, VP8
+video and Opus audio decoders, MP4 muxer, IVF/Ogg demuxers, and audio/video
+filters. If FFmpeg is unavailable or missing a capability, the job is reported
+as failed with the reason; MediaCore does not silently report a successful
+recording.
 
 The repository's Docker images do not bundle FFmpeg. A deployment that enables
 Egress must provide a compatible FFmpeg executable and its runtime libraries in

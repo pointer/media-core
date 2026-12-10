@@ -280,9 +280,9 @@ store for it.** Two things make it the wrong one, and both are a matter of
 setting `sessions.postgres.url` instead: running more than one SFU process
 against the same rooms, because three processes cannot share a directory and a
 node that dies takes its unfinished meetings out of reach of the ones still up;
-and recording anything at all, because the upload queue is a thing several
-processes poll and a directory refuses to be one. The database is down does not
-stop the server -- calls carry on and `unwritten_sessions=` on `/healthz`
+and enabling the automatic recording upload queue, because it is a thing several
+processes poll and a directory refuses to be one. The database being down does
+not stop the server -- calls carry on and `unwritten_sessions=` on `/healthz`
 climbs -- and the schema is the server's to create, so there is nothing to run
 before starting it. See "Sessions" in the top-level README.
 
@@ -301,21 +301,31 @@ to prevent. Everything announced is also recorded, so what is lost is the
 notification and never the fact: the meeting is still under
 `/api/rooms/<room>/sessions`.
 
-### Recording, and what this stack would need to do it
+### Automatic recording and room-composite Egress
 
-`recording:` is in the template and switched off, because turning it on takes
-more than a flag. It needs a database — an upload is a row several processes
-claim, and the sessions directory cannot be a queue — and it needs a bucket and
-a third volume at `recording.directory`, where audio is written while a meeting
-is happening and from which it is uploaded whole when the meeting ends. A
-recording volume inside the image would take every not-yet-uploaded recording
-with the next release, which is the same failure as a sessions directory inside
-the image and costs more.
+`recording:` controls the automatic per-participant Opus/Ogg recorder and is
+switched off in this template. Enabling it needs a database — an upload is a row
+several processes claim, and the sessions directory cannot be a queue — plus a
+bucket and a third volume at `recording.directory`, where audio is written
+during a meeting and uploaded whole when it ends. A recording volume inside the
+image would take every not-yet-uploaded recording with the next release, which
+is the same failure as a sessions directory inside the image and costs more.
 
 The server refuses to start if `recording.enabled` or a bucket is set without a
 database behind it. That is deliberate: the alternative is a deployment that
 holds meetings for a week and has no recordings, discovered when somebody asks
 for one.
+
+On-demand room-composite MP4 Egress is separate from that automatic recorder
+and does not upload to the configured bucket. It writes under
+`<recording.directory>/egress/`, so keep the `recordings` volume mounted and
+account for local disk use. Egress jobs are in memory and files belong to the
+node that hosted the room; a restart loses the job list, and requests must reach
+that node. The server images do not include FFmpeg: provide a compatible
+executable and runtime libraries in the server container, using
+`MEDIACORE_FFMPEG` when it is not on `PATH`. See
+[`docs/egress.md`](../docs/egress.md) for the supported Egress subset and
+FFmpeg capabilities.
 
 ## TLS without a domain
 

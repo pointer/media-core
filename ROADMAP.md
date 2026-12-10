@@ -119,9 +119,10 @@ but the allocator drives the second axis.
 
 ## Recordings you can trust, and can use
 
-Recording is the one subsystem that already writes other people's data into S3, and three things in
-it cost about a day each: people recorded without being told, ciphertext written as if it were
-audio, and no way to hand a file over or delete it.
+Automatic per-participant recording is the subsystem that writes audio into S3, and three things in
+that workflow cost about a day each: people recorded without being told, ciphertext written as if it
+were audio, and no way to hand a file over or delete it. Room-composite MP4 Egress is a separate,
+on-demand workflow; see [docs/egress.md](docs/egress.md).
 
 ### An honest `active_recording`
 
@@ -657,7 +658,7 @@ payload appears; `subscriber.rs:21-27`; `receiver.rs:6` — a 128-packet window 
 
 ## Expensive and far away
 
-### Video recording without decoding
+### Automatic video recording without decoding
 
 Do not take this as one item. The order is: (1) recording deletion and retention — video grows the
 bucket by one or two orders of magnitude and there is nothing to delete with; (2) split the queue
@@ -670,12 +671,12 @@ carries three streams with different bases. H.264 into fragmented MP4 is a separ
 own depacketiser, SPS/PPS collection and its own recovery procedure for an unfinished file. Keyframe
 detection for VP8 and H.264 is already written.
 
-There is no video recording at all: the tap opens for `audio/opus` only. A meeting with a screen
-share is stored as a set of voices and what was shown cannot be recovered. This is the one
-after-the-meeting item that cannot be handed to an external service. Soberly: the result is not "a
-recording of the meeting" you open and watch, but N files per track that still have to be assembled
-with an external ffmpeg — self-sufficient for a screen share, not for a grid of cameras. An explicit
-step outside the M6-M8 plan.
+This gap is specific to the automatic policy-based recorder: its tap opens for `audio/opus` only, so
+that workflow stores a meeting as a set of voices and does not preserve video. MediaCore separately
+supports on-demand room-composite MP4 Egress, which captures VP8/Opus and composes the output with
+FFmpeg after capture stops; it has different limits, local-only output, and no durable job recovery.
+See [docs/egress.md](docs/egress.md). This roadmap item remains about extending the automatic
+recorder, not about adding Egress.
 
 *Effort:* two to three weeks for the first codec, and that is with the queue already split; the
 second codec costs the same again.
